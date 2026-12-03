@@ -1,0 +1,78 @@
+name: TodoMVC QA
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      full_suite:
+        description: Run all six maintained examples
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cypress:
+    name: qa-${{ matrix.framework }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: ${{ fromJSON(inputs.full_suite && '["react","angular","preact","react-redux","svelte","vue"]' || '["react"]') }}
+    env:
+      QA_FRAMEWORK: ${{ matrix.framework }}
+      CYPRESS_framework: ${{ matrix.framework }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            examples/${{ matrix.framework }}/package-lock.json
+      - name: Install and build the example
+        run: |
+          npm ci
+          npm --prefix "examples/$QA_FRAMEWORK" ci
+          npm --prefix "examples/$QA_FRAMEWORK" run build
+      - name: Run the Cypress journey tests
+        id: tests
+        shell: bash
+        run: |
+          mkdir -p qa-results
+          npx --no-install start-server-and-test server http://localhost:8000 'npm run cy:run -- --posix-exit-codes --reporter junit --reporter-options mochaFile=qa-results/junit-[hash].xml,toConsole=false,includePending=true' 2>&1 | tee qa-results/cypress.log
+          compgen -G 'qa-results/junit-*.xml' > /dev/null
+      - name: Write QA summary
+        if: ${{ !cancelled() }}
+        env:
+          TEST_OUTCOME: ${{ steps.tests.outcome }}
+        shell: bash
+        run: |
+          {
+            printf '### TodoMVC QA · %s\n\n' "$QA_FRAMEWORK"
+            printf -- '- Tested commit: %s\n' "$(git rev-parse HEAD 2>/dev/null || printf '%s' "$GITHUB_SHA")"
+            printf -- '- Cypress step: **%s**\n' "${TEST_OUTCOME:-not_run}"
+            printf -- '- Evidence: see this job log and the qa-%s artifact when available.\n' "$QA_FRAMEWORK"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload QA evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-${{ matrix.framework }}
+          path: |
+            qa-results/
+            cypress/screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
