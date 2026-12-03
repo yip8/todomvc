@@ -45,3 +45,40 @@ PowerShell 用 `$env:CYPRESS_framework = 'react'` 設定框架後，執行 `npm.
 | 情境／框架 | 受測 SHA／環境 | 預期與實際 | 判定 | 證據／下一步 |
 | --- | --- | --- | --- | --- |
 | 例：React 清除完成項目 | 填寫受測提交 | 預期只移除已完成項目，填寫實際結果 | 通過／失敗／跳過／受阻／未執行 | 填寫修前、修後 run 與跟進事項 |
+
+## PR #2 紅燈 → 綠燈演練
+
+[演練 PR #2](https://github.com/yip8/todomvc/pull/2) 使用 `codex/qa-failure-drill` 分支，目標為 `master`。演練完成後關閉 PR，保留分支和執行紀錄，測試改動未合併。
+
+| 階段 | 實際結果 | 證據 |
+| --- | --- | --- |
+| 紅燈 | React 頁面實際標題為 `todos`，故意填入的預期值為 `Intentional QA drill failure`。28 項通過、1 項失敗、1 項依既有設定跳過。 | [紅燈 Actions](https://github.com/yip8/todomvc/actions/runs/47078452858) · [下載 JUnit、日誌與失敗截圖](https://github.com/yip8/todomvc/actions/runs/47078452858/artifacts/15704273758) |
+| 綠燈 | 同一 PR 將預期標題改為 `todos` 後自動重跑。29 項通過、0 項失敗、1 項依既有設定跳過。 | [綠燈 Actions](https://github.com/yip8/todomvc/actions/runs/47078874053) · [下載 JUnit 與日誌](https://github.com/yip8/todomvc/actions/runs/47078874053/artifacts/15705018606) |
+
+紅燈的 `qa-react` 產物內有 `cypress/screenshots/qa-drill.cy.js/QA drill -- shows the TodoMVC heading (failed).png`。產物保留 14 天，需長期留證時請在到期前下載。PR 和 Actions 連結可用來對照提交及執行結果。
+
+### 下次怎樣演練
+
+1. 從最新 `master` 建立新的測試分支，在 `cypress/e2e/qa-drill.cy.js` 加一個臨時案例。開往 `master` 的 PR，標記「QA 演練，請勿合併」。
+
+   ```js
+   describe('QA drill', () => {
+     it('shows the TodoMVC heading', () => {
+       cy.visit('/react/dist');
+       cy.get('h1').should('have.text', 'Intentional QA drill failure');
+     });
+   });
+   ```
+
+2. 等 `qa-react` 變紅，從 Actions 的 **Artifacts → qa-react** 下載證據。核對 JUnit 的失敗是標題斷言，並確認 ZIP 內有 PNG。Cypress 的 `baseUrl` 已包含 `/examples/`，相對路徑用 `/react/dist`。若報告顯示 404，先修正路徑，保留錯誤預期值重跑。
+3. 在同一分支把預期值改為 `todos`，提交後等待同一 PR 自動重跑。確認演練案例和原有測試都通過，記下跳過項目，保留兩次執行連結。
+4. 關閉演練 PR，保留分支和證據。演練程式碼留在測試分支。
+
+## master 的必要合併檢查
+
+[Require qa-react on master](https://github.com/yip8/todomvc/settings/rules/28645749) 已啟用。到 **Settings → Rulesets** 可查看，所需設定如下。
+
+- **Enforcement status** 選 **Active**。
+- **Target branches** 用 **Include by pattern** 加入 `master`，即 `refs/heads/master`。
+- 勾選 **Require status checks to pass**，加入 `qa-react`，來源選 **GitHub Actions**。
+- 目前沒有 bypass 項目。`master` 的 PR 必須等 `qa-react` 通過才能合併。
