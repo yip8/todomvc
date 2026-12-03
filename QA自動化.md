@@ -55,7 +55,11 @@ PowerShell 用 `$env:CYPRESS_framework = 'react'` 設定框架後，執行 `npm.
 | 紅燈 | React 頁面實際標題為 `todos`，故意填入的預期值為 `Intentional QA drill failure`。28 項通過、1 項失敗、1 項依既有設定跳過。 | [紅燈 Actions](https://github.com/yip8/todomvc/actions/runs/47078452858) · [下載 JUnit、日誌與失敗截圖](https://github.com/yip8/todomvc/actions/runs/47078452858/artifacts/15704273758) |
 | 綠燈 | 同一 PR 將預期標題改為 `todos` 後自動重跑。29 項通過、0 項失敗、1 項依既有設定跳過。 | [綠燈 Actions](https://github.com/yip8/todomvc/actions/runs/47078874053) · [下載 JUnit 與日誌](https://github.com/yip8/todomvc/actions/runs/47078874053/artifacts/15705018606) |
 
-紅燈的 `qa-react` 產物內有 `cypress/screenshots/qa-drill.cy.js/QA drill -- shows the TodoMVC heading (failed).png`。產物保留 14 天，需長期留證時請在到期前下載。PR 和 Actions 連結可用來對照提交及執行結果。
+**紅燈失敗截圖**
+
+![PR #2 的 Cypress 紅燈截圖：標題實際為 todos，與故意填錯的預期值不符](media/qa-drill-pr-2-failure.png)
+
+上圖是從紅燈的 `qa-react` 產物取出的原始 PNG，已保存於本儲存庫。Actions 的 JUnit、日誌與原始 ZIP 保留 14 天。PR 和 Actions 連結可用來對照提交及執行結果。
 
 ### 下次怎樣演練
 
